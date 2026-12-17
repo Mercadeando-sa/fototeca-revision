@@ -66,7 +66,7 @@ header p{margin:2px 0 0;font-size:13px;color:#cfe3f1}
 
 <style>
 main{max-width:1400px;margin:12px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:300px!important}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:320px!important;position:static!important}}
 #list{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 170px);overflow:auto;position:sticky;top:12px}
 .it{display:flex;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center;width:100%;background:none;border-left:4px solid transparent;text-align:left;border-top:0;border-right:0}
 .it:hover{background:light-dark(#f0f5fa,#182a3b)}
@@ -266,7 +266,7 @@ async function toggleRec(){
 let listening=false;
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,img');if(t&&t.closest('#bRec'))return toggleRec();if(!t)return;
-  if(t.classList.contains('it'))show(t.dataset.id);
+  if(t.classList.contains('it')){show(t.dataset.id);if(matchMedia('(max-width:860px)').matches)$('det').scrollIntoView({behavior:'smooth',block:'start'})}
   else if(t.id==='more')more();
   else if(t.closest('#fOrigen')){filt.origen=t.dataset.v;syncFilters();apply()}
   else if(t.id==='clear'){filt={origen:'',estado:'',sector:'',pais:'',tem:'',ev:'',q:'',ia:false};syncFilters();apply()}
