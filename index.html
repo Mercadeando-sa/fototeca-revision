@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisión de la Fototeca Mercadeando</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="Herramienta para revisar una a una las fichas de un banco de fotos de casos de marketing. Muestra la foto, sus datos y los textos marcados como originales o redactados con IA, y deja aprobar la ficha o dejar una observación escrita o dictada. Tiene filtros por origen, sector, país, temática, evaluación y estado de revisión. Similar a una cola de moderación o un revisor de catálogo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@700;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0b1622);--card:light-dark(#fff,#13212f);--ink:light-dark(#1d2a35,#e6edf3);--mut:light-dark(#5a6b7a,#93a4b4);--line:light-dark(#dde3e9,#22364a);--navy:#003764;--sky:#00A0DF;--ia:light-dark(#b45309,#f59e42);--iabg:light-dark(#fff4e5,#3a2610);--ok:light-dark(#0f7a4a,#4ad295);--okbg:light-dark(#e6f6ee,#0f2e20);--no:light-dark(#b42318,#ff8a80);--nobg:light-dark(#fdecea,#3a1512)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lato,system-ui,sans-serif;margin:0;line-height:1.1}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;padding:14px 20px}
+.hw{max-width:1400px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+header h1{font-size:24px;font-weight:900}
+header p{margin:2px 0 0;font-size:13px;color:#cfe3f1}
+.prog{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;align-items:center}
+.prog b{font-size:20px;font-family:Lato;display:block;line-height:1}
+.who{display:flex;flex-direction:column;font-size:12px;color:#cfe3f1;gap:3px}.who input{min-height:40px;border-radius:8px;border:0;padding:6px 10px;font-size:16px;width:200px;color:#1d2a35;background:#fff}
+.bar{width:180px;height:8px;background:#ffffff33;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sky);width:0}
+</style>
+<header><div class="hw">
+<div><h1>Revisión de la Fototeca</h1><p>Mercadeando · 2,996 fichas · revise la foto, apruebe o deje su observación escrita o en audio</p></div>
+<label class="who">Su nombre<input id="revisor" placeholder="Ej.: nombre del revisor" autocomplete="name"></label><div class="prog"><div><b id="pRev">–</b>revisadas</div><div><b id="pOk">–</b>aprobadas</div><div><b id="pCor">–</b>por corregir</div><div class="bar" aria-hidden="true"><i id="pBar"></i></div></div>
+</div></header>
+
+<style>
+.filters{max-width:1400px;margin:14px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);font-weight:600;gap:3px}
+.filters select,.filters input[type=search]{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 10px;font-size:15px;max-width:220px}
+.filters input[type=search]{width:220px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:0 12px;min-height:40px;cursor:pointer;font-size:14px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.chk{flex-direction:row!important;align-items:center;gap:6px!important;min-height:40px;font-size:14px!important;color:var(--ink)!important;font-weight:500!important}
+.chk input{width:18px;height:18px}
+.count{font-size:13px;color:var(--mut);margin-left:auto;align-self:center}
+#clear{min-height:40px;border:1px solid var(--line);background:none;border-radius:8px;padding:0 12px;cursor:pointer}
+</style>
+<div class="filters" id="filters">
+<label>Origen de la ficha<div class="seg" id="fOrigen" role="group" aria-label="Origen">
+<button data-v="" aria-pressed="true">Todas</button><button data-v="excel" aria-pressed="false">Excel inicial</button><button data-v="libro" aria-pressed="false">Nuevas: libros</button><button data-v="foto" aria-pressed="false">Nuevas: foto</button></div></label>
+<label>Revisión<select id="fEstado"><option value="">Todas</option><option value="pend">Pendientes</option><option value="aprobada">Aprobadas</option><option value="corregir">Por corregir</option></select></label>
+<label>Sector<select id="fSector"><option value="">Todos</option></select></label>
+<label>País<select id="fPais"><option value="">Todos</option></select></label>
+<label>Temática<select id="fTem"><option value="">Todas</option></select></label>
+<label>Evaluación<select id="fEv"><option value="">Todas</option><option>Satisface</option><option>No satisface</option><option>No aplica</option></select></label>
+<label>Buscar<input type="search" id="fQ" placeholder="Código, marca, texto…"></label>
+<label class="chk"><input type="checkbox" id="fIA"> Solo con cambios hechos con IA</label>
+<button id="clear">Limpiar filtros</button>
+<span class="count" id="count"></span>
+</div>
+
+<style>
+main{max-width:1400px;margin:12px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:300px!important}}
+#list{background:var(--card);border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 170px);overflow:auto;position:sticky;top:12px}
+.it{display:flex;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center;width:100%;background:none;border-left:4px solid transparent;text-align:left;border-top:0;border-right:0}
+.it:hover{background:light-dark(#f0f5fa,#182a3b)}
+.it[aria-current=true]{background:light-dark(#e5f4fc,#16314a);border-left-color:var(--sky)}
+.it img{width:52px;height:52px;object-fit:cover;border-radius:6px;flex:none;background:var(--line)}
+.it .tx{flex:1;font-size:13px;line-height:1.3}
+.it .tx b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .tx span{color:var(--mut);font-size:12px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;border:2px solid var(--line)}
+.dot.aprobada{background:var(--ok);border-color:var(--ok)}.dot.corregir{background:var(--no);border-color:var(--no)}
+#more{width:100%;min-height:44px;border:0;background:none;color:var(--sky);font-weight:600;cursor:pointer}
+.empty{padding:20px;color:var(--mut);font-size:14px}
+</style>
+<main>
+<nav id="list" aria-label="Fichas"><div class="empty">Cargando fichas…</div></nav>
+
+<style>
+#det{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dh{background:var(--navy);color:#fff;padding:12px 18px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dh h2{font-size:22px}
+.dh .cod{font-size:13px;color:#cfe3f1}
+.nav{display:flex;gap:6px}
+.nav button{min-width:44px;min-height:44px;border:1px solid #ffffff55;background:none;color:#fff;border-radius:8px;cursor:pointer;font-size:18px}
+.db{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;padding:18px}
+@media(max-width:1100px){.db{grid-template-columns:minmax(0,1fr)}}
+.ph{background:light-dark(#eef1f4,#0e1b28);border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:300px}
+.ph img{max-width:100%;max-height:560px;min-height:200px;display:block;border-radius:6px;cursor:zoom-in}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;margin:0 6px 6px 0}
+.t-ex{background:light-dark(#e5eef6,#1b3147);color:light-dark(#003764,#9fd3f1)}
+.t-ia{background:var(--iabg);color:var(--ia)}
+.t-ok{background:var(--okbg);color:var(--ok)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:6px 0 14px;font-size:14px}
+dt{color:#006E9A;font-weight:700}
+dd{margin:0}
+.antes{color:var(--ia);font-weight:600;font-size:13px}
+.sec{margin:12px 0}
+.sec h3{font-size:14px;color:light-dark(#003764,#8cc8ee);letter-spacing:.02em;margin-bottom:3px}
+.lab{font-family:Montserrat;font-size:12px;font-weight:700;margin-left:6px}
+.lab.g{color:var(--mut)}.lab.o{color:var(--ia)}
+.sec p{margin:0}
+.orig{margin-top:6px;padding:8px 10px;border-left:3px solid var(--line);color:var(--mut);font-size:13px;font-style:italic}
+.lec{background:light-dark(#edecea,#1a2a38);border-left:4px solid var(--sky);padding:8px 12px;border-radius:0 8px 8px 0}
+.note{font-size:12px;color:var(--mut)}
+</style>
+<section id="det" aria-live="polite"><div class="empty">Elija una ficha de la lista.</div></section>
+</main>
+
+<style>
+.rev{border-top:1px solid var(--line);padding:16px 18px;background:light-dark(#f8fafc,#102030)}
+.rev h3{font-size:16px;margin-bottom:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.btns button{min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+#bOk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+#bCor[aria-pressed=true]{background:var(--no);border-color:var(--no);color:#fff}
+.tw{position:relative}
+textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:8px;padding:10px 54px 10px 12px;background:var(--card);font-size:16px;resize:vertical}
+#mic{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:0;background:var(--navy);color:#fff;cursor:pointer;display:none}
+#mic.on{background:var(--no)}
+.rec{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#bRec{display:flex;gap:6px;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--navy);background:var(--card);color:light-dark(#003764,#9fd3f1);font-weight:700;cursor:pointer}
+#bRec.on{background:var(--no);border-color:var(--no);color:#fff}
+#recT{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+#recBox{display:flex;gap:8px;align-items:center}#recBox audio{height:40px;max-width:260px}#recBox button{min-height:40px;border:1px solid var(--line);background:none;border-radius:8px;padding:0 10px;cursor:pointer}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#bSave{min-height:44px;padding:0 20px;border-radius:8px;border:0;background:var(--sky);color:#fff;font-weight:700;cursor:pointer}
+#msg{font-size:13px;color:var(--mut)}
+dialog{border:0;padding:0;background:#000d;max-width:100vw;max-height:100vh;width:100vw;height:100vh}
+dialog img{max-width:96vw;max-height:92vh;display:block;margin:2vh auto}
+dialog button{position:fixed;top:12px;right:12px;min-width:44px;min-height:44px;border-radius:8px;border:0;background:#fff;cursor:pointer;font-size:18px}
+</style>
+<dialog id="zoom"><button id="zc" aria-label="Cerrar">×</button><img id="zi" alt=""></dialog>
+
+<script type="module">
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='https://script.google.com/macros/s/AKfycbz178cL-npM9Uq_9lPPf2sTKWtbw_dqn6PjmdcR3l-JnRi9kyqvEDLGd_SUZVpNOxo0sA/exec',KEY='fototeca-mercadeando-2026';
+let F=[],byId={},rev={},view=[],shown=0,cur=null,rec=null,chunks=[],audioBlob=null,recTimer=null,dict=null,filt={origen:'',estado:'',sector:'',pais:'',tem:'',ev:'',q:'',ia:false};
+const sheets={},urls={};
+const sheet=n=>sheets[n]??=new Promise((ok,er)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=er;i.src='s/h'+String(n).padStart(3,'0')+'.jpg'});
+const photo=id=>urls[id]??=(async()=>{const[p,x,y,w,h]=byId[id].p;const im=await sheet(p);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return URL.createObjectURL(b)})();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);fill(e.target)}}),{rootMargin:'200px'});
+function fill(img){photo(img.dataset.ph).then(u=>{img.src=u}).catch(()=>{img.alt='Foto no disponible'})}
+function hydrate(root,lazy){root.querySelectorAll('img[data-ph]:not([src])').forEach(i=>lazy?io.observe(i):fill(i))}
+const ORI={excel:'Excel inicial',libro:'Nueva · armada con IA desde el libro',foto:'Nueva · armada con IA mirando la foto'};
+const IE={original:['Texto original del Excel','g'],corregida:['Original con correcciones de redacción hechas con IA','o'],reescrita:['Original reescrito con IA','o'],libro:['Redactado con IA a partir del libro','o'],foto:['Redactado con IA mirando la foto','o']};
+const FL={'País':'pais','Sector':'sector','Marca':'marca','Temática':'tem','Evaluación':'ev','Producto / Servicio':'prod'};
+
+try{const s=JSON.parse(localStorage.getItem('fotoRevFilt')||'null');if(s)filt={...filt,...s}}catch(e){}
+
+async function load(){
+  const r=await fetch('fichas.json');F=await r.json();F.sort((a,b)=>a.p[0]-b.p[0]||a.id.localeCompare(b.id));
+  F.forEach(f=>byId[f.id]=f);
+  const opt=(id,k)=>{const v=[...new Set(F.map(f=>f[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));$(id).insertAdjacentHTML('beforeend',v.map(x=>`<option>${esc(x)}</option>`).join(''))};
+  opt('fSector','sector');opt('fPais','pais');opt('fTem','tem');
+  syncFilters();apply();
+  const h=location.hash.slice(1);
+  if(byId[h])show(h);else if(view[0])show(view[0].id);
+}
+function syncFilters(){
+  document.querySelectorAll('#fOrigen button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===filt.origen));
+  $('fEstado').value=filt.estado;$('fSector').value=filt.sector;$('fPais').value=filt.pais;$('fTem').value=filt.tem;$('fEv').value=filt.ev;$('fQ').value=filt.q;$('fIA').checked=filt.ia;
+}
+const est=id=>rev[id]?.estado||'pend';
+function apply(){
+  try{localStorage.setItem('fotoRevFilt',JSON.stringify(filt))}catch(e){}
+  const q=filt.q.trim().toLowerCase();
+  view=F.filter(f=>(!filt.origen||f.g===filt.origen)&&(!filt.sector||f.sector===filt.sector)&&(!filt.pais||f.pais===filt.pais)&&(!filt.tem||f.tem===filt.tem)&&(!filt.ev||f.ev===filt.ev)
+    &&(!filt.estado||est(f.id)===filt.estado)
+    &&(!filt.ia||f.g!=='excel'||f.ch.length||f.ie!=='original')
+    &&(!q||(f.id+' '+f.t+' '+f.marca+' '+f.idea+' '+f.ctx+' '+f.lec).toLowerCase().includes(q)));
+  $('count').textContent=`${view.length.toLocaleString('es-PE')} fichas`;
+  shown=0;$('list').innerHTML='';more();
+}
+function item(f){return `<button class="it" data-id="${esc(f.id)}" aria-current="${f.id===cur}"><img data-ph="${esc(f.id)}" alt=""><span class="tx"><b>${esc(f.t)}</b><span>${esc(f.id)} · ${esc(f.pais)} · ${esc(f.sector)}</span></span><span class="dot ${est(f.id)}" title="${{pend:'Pendiente',aprobada:'Aprobada',corregir:'Por corregir'}[est(f.id)]}"></span></button>`}
+function more(){
+  const L=$('list');L.querySelector('#more')?.remove();
+  if(!view.length){L.innerHTML='<div class="empty">Ninguna ficha cumple estos filtros.</div>';return}
+  const n=Math.min(view.length,shown+80);
+  L.insertAdjacentHTML('beforeend',view.slice(shown,n).map(item).join(''));shown=n;hydrate(L,true);
+  if(shown<view.length)L.insertAdjacentHTML('beforeend',`<button id="more">Ver ${Math.min(80,view.length-shown)} más (quedan ${view.length-shown})</button>`);
+}
+function refreshItem(id){const b=document.querySelector(`.it[data-id="${CSS.escape(id)}"] .dot`);if(b)b.className='dot '+est(id)}
+function stats(){
+  const v=Object.values(rev);const ok=v.filter(r=>r.estado==='aprobada').length,co=v.filter(r=>r.estado==='corregir').length;
+  $('pRev').textContent=(ok+co).toLocaleString('es-PE');$('pOk').textContent=ok.toLocaleString('es-PE');$('pCor').textContent=co.toLocaleString('es-PE');
+  $('pBar').style.width=((ok+co)/(F.length||2996)*100)+'%';
+}
+function show(id){
+  const f=byId[id];if(!f)return;cur=id;
+  if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+  document.querySelectorAll('.it').forEach(b=>b.setAttribute('aria-current',b.dataset.id===id));
+  const ch=Object.fromEntries(f.ch.map(c=>[c[0],c[1]]));
+  const row=(lab,key,val)=>`<dt>${lab}</dt><dd>${esc(val||'—')}${ch[key]!==undefined?` <span class="antes">· antes: «${esc(ch[key]||'vacío')}» (cambiado con IA)</span>`:''}</dd>`;
+  const ie=IE[f.ie];
+  const tags=`<span class="tag ${f.g==='excel'?'t-ex':'t-ia'}">${esc(ORI[f.g])}${f.aprox?' · coincidencia aproximada':''}</span>`+
+    (f.g==='excel'?(f.ch.length?`<span class="tag t-ia">${f.ch.length} ${f.ch.length===1?'dato cambiado':'datos cambiados'} con IA</span>`:`<span class="tag t-ok">Datos iguales al Excel</span>`):'')+
+    (f.tipo!=='Imagen'?`<span class="tag t-ex">${esc(f.tipo)}${f.tipo==='Video'?' · imagen fija':''}</span>`:'');
+  const r=rev[id]||{};
+  $('det').innerHTML=`<div class="dh"><div><h2>${esc(f.t)}</h2><div class="cod">${esc(f.id)} · ${view.indexOf(f)+1>0?`${view.indexOf(f)+1} de ${view.length}`:'fuera del filtro'}</div></div>
+  <div class="nav"><button id="prev" aria-label="Ficha anterior">←</button><button id="next" aria-label="Ficha siguiente">→</button></div></div>
+  <div class="db"><div class="ph"><img id="big" data-ph="${esc(f.id)}" alt="${esc(f.t)}"></div>
+  <div><div>${tags}</div>
+  <dl>${row('País','País',f.pais)}${row('Sector','Sector',f.sector)}${row('Producto','Producto / Servicio',f.prod)}${row('Marca','Marca',f.marca)}${row('Temática','Temática',f.tem)}${row('Evaluación','Evaluación',f.ev)}${f.libro?`<dt>En libro</dt><dd>${esc(f.libro)}</dd>`:''}</dl>
+  <div class="sec"><h3>IDEA FUERZA<span class="lab ${ie[1]}">· ${esc(ie[0])}</span></h3><p>${esc(f.idea)}</p>${f.io?`<div class="orig">Texto original del Excel: «${esc(f.io)}»</div>`:''}</div>
+  <div class="sec"><h3>CONTEXTO PARA LA REUNIÓN<span class="lab o">· Redactado con IA</span></h3><p>${esc(f.ctx)}</p></div>
+  ${f.lec?`<div class="sec lec"><h3>LECCIÓN<span class="lab o">· Redactado con IA</span></h3><p>${esc(f.lec)}</p></div>`:''}
+  ${f.etq?`<p class="note">Notas: ${esc(f.etq)}</p>`:''}
+  </div></div>
+  <div class="rev"><h3>Su revisión</h3>
+  <div class="btns"><button id="bOk" aria-pressed="${r.estado==='aprobada'}">Aprobada</button><button id="bCor" aria-pressed="${r.estado==='corregir'}">Corregir</button></div>
+  <div class="tw"><textarea id="nota" placeholder="Escriba qué hay que corregir: un dato, la idea fuerza, el contexto o la lección…">${esc(r.nota||'')}</textarea><button id="mic" aria-label="Dictar como texto" title="Dictar como texto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/></svg></button></div>
+  <div class="rec"><button id="bRec"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="recTx">Grabar audio</span></button><span id="recT"></span><span id="recBox"></span></div>
+  ${r.audio?`<p class="note">Audio guardado: <a href="${esc(r.audio)}" target="_blank" rel="noopener">escuchar en Drive</a>${r.revisor?' · '+esc(r.revisor):''}</p>`:''}
+  <div class="row"><button id="bSave">Guardar revisión y seguir</button><span id="msg">${r.ts?'Guardado '+new Date(r.ts).toLocaleString('es-PE')+(r.revisor&&!r.audio?' · '+esc(r.revisor):''):''}</span></div></div>`;
+  if(dict)$('mic').style.display='block';
+  audioBlob=null;
+  hydrate($('det'),false);
+}
+function go(d){const i=view.findIndex(f=>f.id===cur);const n=view[i+d];if(n){if(view.indexOf(n)>=shown)more();show(n.id);document.querySelector(`.it[data-id="${CSS.escape(n.id)}"]`)?.scrollIntoView({block:'nearest'});$('det').scrollIntoView({block:'start',behavior:'smooth'})}}
+async function save(estado){
+  const nota=$('nota').value.trim(),who=$('revisor').value.trim();
+  if(!who){$('msg').textContent='Escriba su nombre arriba antes de guardar.';$('revisor').focus();return}
+  if(rec&&rec.state==='recording'){$('msg').textContent='Detenga la grabación antes de guardar.';return}
+  if(estado==='corregir'&&!nota&&!audioBlob){$('msg').textContent='Escriba o grabe qué hay que corregir antes de guardar.';$('nota').focus();return}
+  if(API.startsWith('__')){$('msg').textContent='Falta conectar la página con el Google Sheet.';return}
+  const f=byId[cur],body={k:KEY,id:cur,ficha:f.t,revisor:who,estado,nota};
+  $('bSave').disabled=true;$('msg').textContent=audioBlob?'Subiendo audio…':'Guardando…';
+  try{
+    if(audioBlob){body.mime=audioBlob.type;body.audio=await new Promise((ok,er)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=er;fr.readAsDataURL(audioBlob)})}
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'error');
+    rev[cur]={estado,nota,ts:Date.now(),revisor:who,audio:j.audio||rev[cur]?.audio||''};audioBlob=null;
+    refreshItem(cur);stats();$('msg').textContent='Guardado';go(1);
+  }catch(e){$('msg').textContent='No se pudo guardar ('+(e?.message||'sin conexión')+'). Intente de nuevo.'}
+  finally{if($('bSave'))$('bSave').disabled=false}
+}
+async function loadRev(){
+  if(API.startsWith('__'))return;
+  try{const r=await fetch(API+'?k='+encodeURIComponent(KEY));const j=await r.json();if(j.ok){rev={};for(const[k,v]of Object.entries(j.revisiones)){rev[k]={...v,estado:String(v.estado).toLowerCase()==='aprobada'?'aprobada':'corregir'}}
+    stats();document.querySelectorAll('.it').forEach(b=>refreshItem(b.dataset.id));if(cur&&!$('nota')?.value&&!audioBlob&&!(rec&&rec.state==='recording'))show(cur)}}catch(e){}
+}
+function fmt(t){t=Math.round(t/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+async function toggleRec(){
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('msg').textContent='Este navegador no permite grabar audio. Use Chrome, Edge o Safari actualizados.';return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('msg').textContent='No se dio permiso para usar el micrófono.';return}
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>MediaRecorder.isTypeSupported?.(m))||'';
+  rec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:{});chunks=[];
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const t0=Date.now();recTimer=setInterval(()=>{$('recT')&&($('recT').textContent=fmt(Date.now()-t0))},500);
+  rec.onstop=()=>{clearInterval(recTimer);st.getTracks().forEach(t=>t.stop());audioBlob=new Blob(chunks,{type:rec.mimeType||mt||'audio/webm'});
+    if(!$('bRec'))return;$('bRec').classList.remove('on');$('recTx').textContent='Grabar de nuevo';
+    const u=URL.createObjectURL(audioBlob);$('recBox').innerHTML=`<audio controls src="${u}"></audio><button id="recDel">Borrar</button>`;$('msg').textContent='Audio listo. Pulse Guardar para enviarlo.'};
+  rec.start();$('bRec').classList.add('on');$('recTx').textContent='Detener';$('recBox').innerHTML='';$('msg').textContent='Grabando… hable con calma y pulse Detener al terminar.';
+}
+let listening=false;
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,img');if(t&&t.closest('#bRec'))return toggleRec();if(!t)return;
+  if(t.classList.contains('it'))show(t.dataset.id);
+  else if(t.id==='more')more();
+  else if(t.closest('#fOrigen')){filt.origen=t.dataset.v;syncFilters();apply()}
+  else if(t.id==='clear'){filt={origen:'',estado:'',sector:'',pais:'',tem:'',ev:'',q:'',ia:false};syncFilters();apply()}
+  else if(t.id==='prev')go(-1);else if(t.id==='next')go(1);
+  else if(t.id==='bOk')save('aprobada');
+  else if(t.id==='bCor'){$('bCor').setAttribute('aria-pressed','true');$('bOk').setAttribute('aria-pressed','false');$('nota').focus();$('msg').textContent='Escriba o dicte la corrección y pulse Guardar.'}
+  else if(t.id==='bSave')save(($('bCor').getAttribute('aria-pressed')==='true'||$('nota').value.trim())?'corregir':'aprobada');
+  else if(t.id==='big'){$('zi').src=t.src;$('zoom').showModal()}
+  else if(t.id==='zc')$('zoom').close();
+  else if(t.id==='mic'&&dict){if(listening)dict.stop();else{try{dict.start()}catch(e){}}}
+    else if(t.id==='recDel'){audioBlob=null;$('recBox').innerHTML='';$('recT').textContent='';$('recTx').textContent='Grabar audio';$('msg').textContent='Audio borrado.'}
+});
+$('zoom').addEventListener('click',e=>{if(e.target===$('zoom'))$('zoom').close()});
+['fEstado','fSector','fPais','fTem','fEv'].forEach((id,i)=>$(id).addEventListener('change',e=>{filt[['estado','sector','pais','tem','ev'][i]]=e.target.value;apply()}));
+let qt;$('fQ').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{filt.q=e.target.value;apply()},250)});
+$('fIA').addEventListener('change',e=>{filt.ia=e.target.checked;apply()});
+document.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT|SELECT/.test(document.activeElement?.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(byId[h]&&h!==cur)show(h)});
+addEventListener('claude:export',e=>e.detail.setRows('#list',view.map(f=>({Código:f.id,Ficha:f.t,País:f.pais,Sector:f.sector,Origen:ORI[f.g],Revisión:{pend:'Pendiente',aprobada:'Aprobada',corregir:'Por corregir'}[est(f.id)],Observación:rev[f.id]?.nota||''}))));
+
+load().then(()=>stats()).catch(()=>{$('list').innerHTML='<div class="empty">No se pudieron cargar las fichas. Recargue la página.</div>'});
+
+try{$('revisor').value=localStorage.getItem('fotoRevNombre')||''}catch(e){}
+$('revisor').addEventListener('change',e=>{try{localStorage.setItem('fotoRevNombre',e.target.value.trim())}catch(err){}});
+loadRev();setInterval(loadRev,120000);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const r=new SR();r.lang='es-PE';r.continuous=true;r.interimResults=false;
+  dict={start:()=>r.start(),stop:()=>r.stop()};
+  r.onresult=e=>{const n=$('nota');if(!n)return;for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)n.value=(n.value?n.value.trimEnd()+' ':'')+e.results[i][0].transcript.trim()};
+  r.onstart=()=>{listening=true;$('mic')?.classList.add('on');$('msg')&&($('msg').textContent='Dictando… pulse el botón de nuevo para terminar')};
+  r.onend=()=>{listening=false;$('mic')?.classList.remove('on');$('msg')&&($('msg').textContent='')};
+  if($('mic'))$('mic').style.display='block';}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
